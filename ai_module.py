@@ -1,4 +1,5 @@
 import google.generativeai as genai
+# pyrefly: ignore [missing-import]
 import config
 
 # Configuración básica del SDK de Gemini
@@ -25,42 +26,56 @@ def interpretar_orden(texto):
         return "QUIT"
         
     # 2. Analizador de reglas local (Respaldo directo en español)
-    if "abrir pinza" in texto_lower or "abre la pinza" in texto_lower or "abre pinza" in texto_lower or "abrir mano" in texto_lower or "soltar" in texto_lower:
-        return 'S'  # Comando para abrir pinza / detener
-    elif "cerrar pinza" in texto_lower or "cierra la pinza" in texto_lower or "cierra pinza" in texto_lower or "cerrar mano" in texto_lower or "agarrar" in texto_lower or "sujetar" in texto_lower:
-        return 'C'  # Comando para cerrar pinza
-    elif "adelante" in texto_lower or "avanzar" in texto_lower or "avanza" in texto_lower or "extender" in texto_lower or "estirar" in texto_lower:
-        return 'F'
-    elif "atrás" in texto_lower or "atras" in texto_lower or "retroceder" in texto_lower or "retrocede" in texto_lower or "retraer" in texto_lower:
-        return 'B'
-    elif "izquierda" in texto_lower or "gira izquierda" in texto_lower or "rotar izquierda" in texto_lower:
-        return 'L'
-    elif "derecha" in texto_lower or "gira derecha" in texto_lower or "rotar derecha" in texto_lower:
-        return 'R'
-    elif "subir" in texto_lower or "levantar" in texto_lower or "sube" in texto_lower or "elevar" in texto_lower:
-        return 'X'
-    elif "bajar" in texto_lower or "descender" in texto_lower or "baja" in texto_lower:
-        return 'T'
-    elif "detener" in texto_lower or "parar" in texto_lower or "detén" in texto_lower or "deten" in texto_lower or "pausa" in texto_lower or "alto" in texto_lower:
-        return 'S'
+    tiene_abrir = any(x in texto_lower for x in ["abrir", "abre", "soltar", "liberar"])
+    tiene_cerrar = any(x in texto_lower for x in ["cerrar", "cierra", "agarrar", "sujetar", "apretar"])
+    tiene_derecha = any(x in texto_lower for x in ["derecha", "gira derecha", "rotar derecha"])
+    tiene_izquierda = any(x in texto_lower for x in ["izquierda", "gira izquierda", "rotar izquierda"])
+    tiene_subir = any(x in texto_lower for x in ["subir", "levantar", "sube", "elevar"])
+    tiene_bajar = any(x in texto_lower for x in ["bajar", "descender", "baja"])
+    tiene_detener = any(x in texto_lower for x in ["detener", "parar", "detén", "deten", "pausa", "alto"])
+    tiene_adelante = any(x in texto_lower for x in ["adelante", "avanzar", "avanza", "extender", "estirar"])
+    tiene_atras = any(x in texto_lower for x in ["atrás", "atras", "retroceder", "retrocede", "retraer"])
+    
+    # Comprobar contradicciones locales
+    if (tiene_abrir and tiene_cerrar) or (tiene_derecha and tiene_izquierda) or (tiene_subir and tiene_bajar) or (tiene_adelante and tiene_atras):
+        return 'S'  # Acción contradictoria prohibida
+        
+    if tiene_abrir:
+        return 'C'  # 'abrir' devuelve el comando 'C'
+    elif tiene_cerrar:
+        return 'S'  # 'cerrar' devuelve el comando 'S'
+    elif tiene_derecha:
+        return 'R'  # Girar a la derecha
+    elif tiene_izquierda:
+        return 'L'  # Girar a la izquierda
+    elif tiene_subir:
+        return 'X'  # Subir
+    elif tiene_bajar:
+        return 'T'  # Bajar
+    elif tiene_adelante:
+        return 'F'  # Adelante
+    elif tiene_atras:
+        return 'B'  # Atrás
+    elif tiene_detener:
+        return 'S'  # Detener/Parar
 
     # 3. Si no es un comando básico directo, procesamos con la Inteligencia Artificial de Gemini
     try:
-        # Prompt estructurado y estricto para forzar la salida deseada
+        # Prompt estructurado y estricto para clasificar todos los comandos de movimiento
         prompt = (
-            "Eres un traductor de lenguaje natural para controlar un brazo robótico de 4 servomotores.\n"
-            "Analiza la orden dada por el usuario en español y responde ÚNICAMENTE con uno de los siguientes caracteres o palabras permitidas:\n"
-            "- C (Cerrar pinza / agarrar)\n"
-            "- S (Abrir pinza / detener movimientos)\n"
-            "- F (Mover hacia adelante)\n"
-            "- B (Mover hacia atrás)\n"
-            "- L (Girar base a la izquierda)\n"
-            "- R (Girar base a la derecha)\n"
-            "- X (Subir codo / brazo)\n"
-            "- T (Bajar codo / brazo)\n"
-            "- QUIT (Si solicita apagar, cerrar, detener el sistema o finalizar)\n\n"
-            "REGLA CRÍTICA: Responde SOLAMENTE con uno de estos caracteres/palabras de salida en mayúscula: C, S, F, B, L, R, X, T, QUIT.\n"
-            "Si la orden no se relaciona con ningún movimiento o no está clara, responde S.\n\n"
+            "Eres un clasificador de comandos para un brazo robótico.\n"
+            "Tu tarea es analizar la orden dada por el usuario en español y clasificarla en uno de los caracteres permitidos:\n"
+            "- C (Si el usuario solicita 'abrir pinza' o 'abrir' / sinónimos como soltar, liberar)\n"
+            "- S (Si el usuario solicita 'cerrar pinza' o 'cerrar' / sinónimos como agarrar, sujetar o también 'detener' / 'parar')\n"
+            "- L (Si el usuario solicita 'girar a la izquierda' / rotar izquierda)\n"
+            "- R (Si el usuario solicita 'girar a la derecha' / rotar derecha)\n"
+            "- X (Si el usuario solicita 'subir' / levantar, elevar)\n"
+            "- T (Si el usuario solicita 'bajar' / descender)\n"
+            "- F (Si el usuario solicita 'adelante' / avanzar, extender)\n"
+            "- B (Si el usuario solicita 'atrás' / retroceder, retraer)\n\n"
+            "REGLAS CRÍTICAS:\n"
+            "- Está estrictamente prohibido ejecutar o devolver acciones contradictorias (como solicitar subir y bajar a la vez, o girar izquierda y derecha a la vez). Si detectas contradicción, ambigüedad o la orden no se relaciona de forma clara con ninguna acción, debes responder únicamente: S\n"
+            "- Tu respuesta debe ser ÚNICAMENTE el carácter correspondiente (C, S, L, R, X, T, F, B). No agregues explicaciones, ni texto adicional, ni puntuación.\n\n"
             f"Orden del usuario: \"{texto}\""
         )
         
@@ -68,7 +83,7 @@ def interpretar_orden(texto):
         comando = response.text.strip().upper()
         
         # Filtrado estricto
-        comandos_validos = {'C', 'S', 'F', 'B', 'L', 'R', 'X', 'T', 'QUIT'}
+        comandos_validos = {'C', 'S', 'L', 'R', 'X', 'T', 'F', 'B'}
         if comando in comandos_validos:
             return comando
             

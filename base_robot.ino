@@ -38,18 +38,18 @@ Servo servoPinza;
 
 // Ángulos y posiciones iniciales/límites
 int anguloBase = 90;   // Rango: 0 a 180
-int anguloHombro = 90; // Rango: 15 a 165
-int anguloCodo = 90;   // Rango: 15 a 165
+int anguloHombro = 90; // Rango: 30 a 130
+int anguloCodo = 90;   // Rango: 30 a 130
 int anguloPinza =
     10; // Pinza abierta por defecto (Rango: 10 abierto, 90 cerrado)
 
 // Límites de seguridad para proteger los servomotores
 const int LIMITE_MIN_BASE = 0;
 const int LIMITE_MAX_BASE = 180;
-const int LIMITE_MIN_HOMBRO = 15;
-const int LIMITE_MAX_HOMBRO = 165;
-const int LIMITE_MIN_CODO = 15;
-const int LIMITE_MAX_CODO = 165;
+const int LIMITE_MIN_HOMBRO = 30;
+const int LIMITE_MAX_HOMBRO = 130;
+const int LIMITE_MIN_CODO = 30;
+const int LIMITE_MAX_CODO = 130;
 const int LIMITE_PINZA_ABIERTA = 10;
 const int LIMITE_PINZA_CERRADA = 90;
 
@@ -74,8 +74,8 @@ void setup() {
 
   // Mover servos a sus posiciones iniciales por defecto
   servoBase.write(anguloBase);
-  servoHombro.write(anguloHombro);
-  servoCodo.write(anguloCodo);
+  servoHombro.write(constrain(anguloHombro, 30, 130));
+  servoCodo.write(constrain(anguloCodo, 30, 130));
   servoPinza.write(anguloPinza);
 
   Serial.println("Arduino: Sistema de control de brazo robótico listo.");
@@ -129,14 +129,14 @@ void ejecutarMovimiento() {
   case 'F': // Adelante (extender hombro)
     if (anguloHombro < LIMITE_MAX_HOMBRO) {
       anguloHombro++;
-      servoHombro.write(anguloHombro);
+      servoHombro.write(constrain(anguloHombro, 30, 130));
     }
     break;
 
   case 'B': // Atrás (retraer hombro)
     if (anguloHombro > LIMITE_MIN_HOMBRO) {
       anguloHombro--;
-      servoHombro.write(anguloHombro);
+      servoHombro.write(constrain(anguloHombro, 30, 130));
     }
     break;
 
@@ -157,14 +157,14 @@ void ejecutarMovimiento() {
   case 'X': // Subir codo
     if (anguloCodo < LIMITE_MAX_CODO) {
       anguloCodo++;
-      servoCodo.write(anguloCodo);
+      servoCodo.write(constrain(anguloCodo, 30, 130));
     }
     break;
 
   case 'T': // Bajar codo
     if (anguloCodo > LIMITE_MIN_CODO) {
       anguloCodo--;
-      servoCodo.write(anguloCodo);
+      servoCodo.write(constrain(anguloCodo, 30, 130));
     }
     break;
 

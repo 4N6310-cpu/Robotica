@@ -73,8 +73,11 @@ def enviar_comando_serial_directo(comando, origen="Sistema"):
     with serial_lock:
         if arduino_serial and arduino_serial.is_open:
             try:
-                arduino_serial.write(comando.encode('utf-8'))
-                print(f"[{origen}] Comando '{comando}' enviado a Arduino.")
+                if arduino_serial.is_open:
+                    arduino_serial.write(comando.encode('utf-8'))
+                    print(f"[{origen}] Comando '{comando}' enviado a Arduino.")
+                else:
+                    print(f"[{origen}] Error [Serial]: El puerto se cerró antes del envío.")
             except Exception as e:
                 print(f"Error [Serial] al enviar comando (desconectando puerto): {e}")
                 try:
@@ -189,10 +192,10 @@ def hilo_reconocimiento_voz(shutdown_event, task_queue):
                     time.sleep(0.1)
                 continue
                 
-            # Calibrar ruido
-            voice_module.calibrar_ruido(reconocedor, mic)
-            
             with mic as source:
+                # Calibrar ruido de forma eficiente con el stream ya abierto
+                voice_module.calibrar_ruido(reconocedor, source)
+                
                 while not shutdown_event.is_set():
                     try:
                         # Escuchar y transcribir
@@ -209,8 +212,9 @@ def hilo_reconocimiento_voz(shutdown_event, task_queue):
                             task_queue.put({"type": "voice", "text": texto})
                             
                     except Exception as e:
-                        print(f"Error en el ciclo de escucha de voz (continuando): {e}")
-                        time.sleep(0.5)
+                        print(f"Error en el ciclo de escucha de voz (reiniciando micrófono): {e}")
+                        time.sleep(1.0)
+                        break # Rompe el ciclo interno para volver a inicializar y calibrar el micrófono
                         
         except Exception as e:
             print(f"Error crítico en el dispositivo de micrófono: {e}. Reintentando en 2 segundos...")
@@ -393,7 +397,8 @@ def main():
         with serial_lock:
             if arduino_serial and arduino_serial.is_open:
                 try:
-                    arduino_serial.write(b'S') # Comando de parada antes de desconectar
+                    if arduino_serial.is_open:
+                        arduino_serial.write(b'S') # Comando de parada antes de desconectar
                     arduino_serial.close()
                     print("Serial: Puerto serial cerrado correctamente.")
                 except Exception as e:
